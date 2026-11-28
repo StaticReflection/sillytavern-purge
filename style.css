@@ -1,0 +1,130 @@
+/* ST-Purge · 破甲 —— 面板样式。尽量只用 ST 已有的 CSS 变量，深浅主题都跟着走。 */
+
+.stp-panel {
+  border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15));
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--SmartThemeBlurTintColor, rgba(0, 0, 0, 0.2));
+  font-size: 0.92em;
+}
+
+.stp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.stp-title {
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.stp-ver {
+  font-weight: 400;
+  opacity: 0.6;
+  font-size: 0.85em;
+}
+
+.stp-sub {
+  opacity: 0.6;
+  font-size: 0.82em;
+}
+
+.stp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+
+.stp-row-top {
+  border-top: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.1));
+  padding-top: 8px;
+  margin-top: 8px;
+}
+
+.stp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 12px;
+  margin: 8px 0;
+}
+
+.stp-grid label,
+.stp-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88em;
+  opacity: 0.95;
+}
+
+.stp-block {
+  width: 100%;
+}
+
+.stp-grid select,
+.stp-grid input,
+.stp-block input {
+  width: 100%;
+}
+
+.stp-status {
+  font-size: 0.82em;
+  opacity: 0.75;
+  margin-left: auto;
+}
+
+.stp-status-off {
+  color: var(--warning, #d9a441);
+  opacity: 0.95;
+}
+
+.stp-details {
+  margin: 8px 0;
+  border-top: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.08));
+  padding-top: 6px;
+}
+
+.stp-details > summary {
+  cursor: pointer;
+  font-size: 0.9em;
+  opacity: 0.9;
+  padding: 2px 0;
+}
+
+.stp-details textarea {
+  width: 100%;
+  font-family: var(--mono-font, ui-monospace, monospace);
+  font-size: 0.85em;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.stp-hint {
+  font-size: 0.8em;
+  opacity: 0.6;
+  margin: 4px 0;
+}
+
+.stp-btnrow {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.stp-preview {
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.8em;
+  line-height: 1.35;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--black30a, rgba(0, 0, 0, 0.3));
+  margin: 4px 0 0;
+}

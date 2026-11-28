@@ -1,0 +1,12 @@
+{
+  "display_name": "ST-Purge · 破甲",
+  "loading_order": 100,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "port of dsh-purge (MIT)",
+  "version": "0.2.0",
+  "homePage": "https://github.com/StaticReflection/sillytavern-purge",
+  "auto_update": false
+}
