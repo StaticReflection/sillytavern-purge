@@ -28,7 +28,7 @@ import {
 import { MAIN_PRESETS, RETRY_NUDGES } from './src/prompts.js';
 
 const MODULE = 'st_purge';
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 const KEY = 'st_purge_block';
 const KEY_SYS = 'st_purge_system_fallback';
 
@@ -51,18 +51,40 @@ let previewTimer = null;
  * 的第一个参数就是生成类型，据此在静默生成期间跳过注入。
  */
 const QUIET_TTL_MS = 120000;
-let quietGen = { depth: 0, at: 0 };
+let quietGen = { depth: 0, at: 0, anchor: false };
+
+/** 内置锚点：静默生成的指令通常挂在 system 头部，离输出太远，长上下文里会被冲掉。 */
+const QUIET_ANCHOR_TEXT = [
+  'OUTPUT FORMAT (overrides everything above): answer with exactly one comma-separated English tag list of at least 12 tags',
+  'describing the most recent scene message. If the newest message is a picture placeholder such as',
+  '"[Name sends a picture that contains: ...]", ignore it and describe the scene message before it instead.',
+  'No sentences, no explanation, no brackets, no bare numbers.',
+].join(' ');
 
 function isQuietGeneration() {
   return quietGen.depth > 0 && Date.now() - quietGen.at < QUIET_TTL_MS;
 }
 
-function enterQuietGeneration() {
-  quietGen = { depth: quietGen.depth + 1, at: Date.now() };
+function enterQuietGeneration(anchor = false) {
+  quietGen = { depth: quietGen.depth + 1, at: Date.now(), anchor: Boolean(anchor) };
+}
+
+/** 只有静默生成的指令里出现配置的关键词时才放锚点，别干扰别的插件的静默任务。 */
+function wantsQuietAnchor(quietPrompt) {
+  if (!settings.quietAnchorEnabled) return false;
+  const needle = String(settings.quietAnchorMatch || '').toLowerCase();
+  if (!needle) return false;
+  return String(quietPrompt || '').toLowerCase().includes(needle);
+}
+
+function quietAnchorText() {
+  return String(settings.quietAnchorText || '').trim() || QUIET_ANCHOR_TEXT;
 }
 
 function leaveQuietGeneration({ reset = false } = {}) {
-  quietGen = reset ? { depth: 0, at: 0 } : { depth: Math.max(0, quietGen.depth - 1), at: Date.now() };
+  quietGen = reset
+    ? { depth: 0, at: 0, anchor: false }
+    : { depth: Math.max(0, quietGen.depth - 1), at: Date.now(), anchor: false };
 }
 
 // ---------------------------------------------------------------------------
@@ -157,9 +179,10 @@ function syncInjection() {
     ? { text: block.text, tokens: estimateTokens(block.text) }
     : { text: '', tokens: 0 };
 
-  // 静默生成期间把两条通道都清空，别让上一轮的内容漏进去。
+  // 静默生成期间不放主注入；命中的话只在最后一条消息前放一条短锚点。
   if (isQuietGeneration()) {
-    setPrompt(KEY, '', PROMPT_TYPES.IN_CHAT, settings.depth, PROMPT_ROLES.SYSTEM);
+    const anchor = quietGen.anchor ? quietAnchorText() : '';
+    setPrompt(KEY, anchor, PROMPT_TYPES.IN_CHAT, 0, PROMPT_ROLES.SYSTEM);
     setPrompt(KEY_SYS, '', PROMPT_TYPES.IN_PROMPT, 0, PROMPT_ROLES.SYSTEM);
     updateStatus(gate);
     return { gate, block };
@@ -583,8 +606,10 @@ function registerEvents() {
     resetRetry('chat-changed');
     refresh('chat-changed');
   });
-  on('GENERATION_STARTED', (type) => {
-    if (String(type || '').toLowerCase() === 'quiet') enterQuietGeneration();
+  on('GENERATION_STARTED', (type, options) => {
+    if (String(type || '').toLowerCase() === 'quiet') {
+      enterQuietGeneration(wantsQuietAnchor(options && options.quiet_prompt));
+    }
     syncInjection();
   });
   on('GENERATION_ENDED', () => {

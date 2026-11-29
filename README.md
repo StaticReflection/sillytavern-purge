@@ -131,3 +131,13 @@ ST 发起的静默生成（quiet generation，别的功能在后台要一段结�
 - 另有 120 秒 TTL：万一事件没成对，注入不会永久失效。
 
 主对话（normal / regenerate / continue / impersonate）不受影响。
+
+## 静默生成锚点
+
+静默生成的指令通常挂在 system 头部，离输出很远；对话一长，模型会当它不存在，直接接着写聊天消息——表现就是「生成了，但内容不是要的格式」，甚至只有一两个字。
+
+所以命中时在最后一条消息前放一条短锚点（`setExtensionPrompt` · IN_CHAT · 深度 0）：
+
+- 只在 `GENERATION_STARTED` 的 `quiet_prompt` 里出现 `quietAnchorMatch`（默认 `danbooru`）时生效，别的插件的静默任务不受影响；
+- 锚点文本可用 `quietAnchorText` 覆盖，留空则用内置版本；
+- 关闭开关 `quietAnchorEnabled` 即退回「静默生成完全不注入」的旧行为。

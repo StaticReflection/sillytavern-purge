@@ -49,6 +49,9 @@ export const DEFAULTS = Object.freeze({
   previewOnly: false, // 只算不注入，用来对比首字变化
   probe: null, // { nonce, at }
   debug: false,
+  quietAnchorEnabled: true, // 静默生成时在末尾放一条短指令，避免指令被长上下文冲掉
+  quietAnchorMatch: 'danbooru', // 命中 quiet_prompt 里的这个词才放锚点
+  quietAnchorText: '', // 空 = 用内置锚点文本
 });
 
 export const PROBE_TTL_MS = 30 * 60 * 1000;
@@ -93,6 +96,9 @@ export function normalizeSettings(raw) {
     previewOnly: src.previewOnly === true,
     probe,
     debug: src.debug === true,
+    quietAnchorEnabled: src.quietAnchorEnabled !== false,
+    quietAnchorMatch: str(src.quietAnchorMatch) || DEFAULTS.quietAnchorMatch,
+    quietAnchorText: str(src.quietAnchorText),
   };
 }
 
