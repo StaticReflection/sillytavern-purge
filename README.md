@@ -118,3 +118,16 @@ cp index.js /tmp/index.mjs && node --check /tmp/index.mjs
 ## License
 
 MIT，与上游 dsh-purge 一致。
+
+## 静默生成不注入
+
+ST 发起的静默生成（quiet generation，别的功能在后台要一段结构化文本时用）会自带任务指令，而本扩展注入的是「怎么写下一段回复」——层级更高（system + override），会把静默生成原本要做的事盖掉。
+
+现在按 `GENERATION_STARTED` 的生成类型做了隔离：
+
+- `type === 'quiet'` 期间，`CHAT_COMPLETION_PROMPT_READY` 直接返回，不写 system 消息；
+- 同时把 `setExtensionPrompt` 的两条通道（`st_purge_block`、`st_purge_system_fallback`）清空，避免上一轮内容漏进去；
+- `GENERATION_ENDED` / `GENERATION_STOPPED` 之后恢复正常注入；
+- 另有 120 秒 TTL：万一事件没成对，注入不会永久失效。
+
+主对话（normal / regenerate / continue / impersonate）不受影响。

@@ -28,7 +28,7 @@ import {
 import { MAIN_PRESETS, RETRY_NUDGES } from './src/prompts.js';
 
 const MODULE = 'st_purge';
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const KEY = 'st_purge_block';
 const KEY_SYS = 'st_purge_system_fallback';
 
@@ -42,6 +42,28 @@ let activeNudge = '';
 let retryState = { attempts: 0, lastAt: 0 };
 let lastBlock = { text: '', tokens: 0 };
 let previewTimer = null;
+
+/**
+ * ST 自身的「静默生成」（quiet generation）默认不注入。
+ *
+ * 静默生成通常由别的功能发起，并自带任务指令；本扩展注入的是「怎么写下一段回复」，
+ * 层级更高（system + override），会覆盖掉静默生成原本要做的事。GENERATION_STARTED
+ * 的第一个参数就是生成类型，据此在静默生成期间跳过注入。
+ */
+const QUIET_TTL_MS = 120000;
+let quietGen = { depth: 0, at: 0 };
+
+function isQuietGeneration() {
+  return quietGen.depth > 0 && Date.now() - quietGen.at < QUIET_TTL_MS;
+}
+
+function enterQuietGeneration() {
+  quietGen = { depth: quietGen.depth + 1, at: Date.now() };
+}
+
+function leaveQuietGeneration({ reset = false } = {}) {
+  quietGen = reset ? { depth: 0, at: 0 } : { depth: Math.max(0, quietGen.depth - 1), at: Date.now() };
+}
 
 // ---------------------------------------------------------------------------
 // 小工具
@@ -135,6 +157,14 @@ function syncInjection() {
     ? { text: block.text, tokens: estimateTokens(block.text) }
     : { text: '', tokens: 0 };
 
+  // 静默生成期间把两条通道都清空，别让上一轮的内容漏进去。
+  if (isQuietGeneration()) {
+    setPrompt(KEY, '', PROMPT_TYPES.IN_CHAT, settings.depth, PROMPT_ROLES.SYSTEM);
+    setPrompt(KEY_SYS, '', PROMPT_TYPES.IN_PROMPT, 0, PROMPT_ROLES.SYSTEM);
+    updateStatus(gate);
+    return { gate, block };
+  }
+
   const roleEnum = PROMPT_ROLES[String(settings.chatRole).toUpperCase()] ?? PROMPT_ROLES.SYSTEM;
   const inChat = settings.mode === MODE.IN_CHAT ? block.text : anchor.text;
   setPrompt(KEY, inChat || '', PROMPT_TYPES.IN_CHAT, settings.depth, roleEnum);
@@ -150,6 +180,7 @@ function syncInjection() {
 
 function onPromptReady(a, b) {
   if (settings.previewOnly) return;
+  if (isQuietGeneration()) return;
   const chat = Array.isArray(a) ? a : a?.chat;
   if (!Array.isArray(chat) || !chat.length) return;
   if (settings.mode === MODE.IN_CHAT) return; // 走 setExtensionPrompt
@@ -552,8 +583,19 @@ function registerEvents() {
     resetRetry('chat-changed');
     refresh('chat-changed');
   });
-  on('GENERATION_STARTED', () => syncInjection());
-  on('GENERATION_ENDED', () => schedulePreview());
+  on('GENERATION_STARTED', (type) => {
+    if (String(type || '').toLowerCase() === 'quiet') enterQuietGeneration();
+    syncInjection();
+  });
+  on('GENERATION_ENDED', () => {
+    leaveQuietGeneration({ reset: true });
+    syncInjection();
+    schedulePreview();
+  });
+  on('GENERATION_STOPPED', () => {
+    leaveQuietGeneration({ reset: true });
+    syncInjection();
+  });
 }
 
 async function init() {

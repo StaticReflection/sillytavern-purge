@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "port of dsh-purge (MIT)",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "homePage": "https://github.com/StaticReflection/sillytavern-purge",
   "auto_update": false
 }
